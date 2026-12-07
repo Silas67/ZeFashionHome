@@ -7,6 +7,7 @@ import Index from "./pages/Index.tsx";
 import NotFound from "./pages/NotFound.tsx";
 import { Admin } from "./pages/Admin.tsx";
 import { Pass } from "./pages/Pass.tsx";
+import SoldOut from "./pages/SoldOut.tsx";
 
 const queryClient = new QueryClient();
 
@@ -18,6 +19,7 @@ const App = () => (
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Index />} />
+          <Route path="/sold-out" element={<SoldOut />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="/pass/:code" element={<Pass />} />
           <Route path="*" element={<NotFound />} />

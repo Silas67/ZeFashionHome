@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 const links = [
   { href: "#story", label: "Story" },
   { href: "#countdown", label: "The Date" },
-  { href: "#waitlist", label: "Waitlist" },
+  { href: "/sold-out", label: "Tickets sold out" },
   { href: "#sponsor", label: "Sponsor" },
 ];
 
@@ -37,10 +37,10 @@ export const Nav = () => {
           ))}
         </ul>
         <a
-          href="#waitlist"
+          href="/sold-out"
           className="text-[11px] uppercase tracking-editorial border-b border-ink/40 hover:border-ink pb-1 text-ink"
         >
-          Reserve
+          Sold out
         </a>
       </nav>
     </header>

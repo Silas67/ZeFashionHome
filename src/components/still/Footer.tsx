@@ -84,7 +84,7 @@ export const Footer = () => {
 
         <div className="md:col-span-3 flex flex-col gap-3 text-[11px] tracking-editorial uppercase text-paper/60">
           <a href="#story" className="hover:text-paper">Story</a>
-          <a href="#waitlist" className="hover:text-paper">Waitlist</a>
+          <a href="/sold-out" className="hover:text-paper">Tickets sold out</a>
           <a href="#sponsor" className="hover:text-paper">Sponsor</a>
           <a href="mailto:ze.thebrand@gmail.com" className="hover:text-paper">ze.thebrand@gmail.com</a>
         </div>

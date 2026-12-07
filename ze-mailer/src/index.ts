@@ -59,6 +59,14 @@ export default {
       }
 
       const isWaitlist = intent === "waitlist";
+      // Close admission before any KV write or confirmation email, including
+      // requests from cached pages or callers using the API directly.
+      if (!isWaitlist) {
+        return corsResponse(JSON.stringify({
+          error: "Tickets are sold out. Registration is now closed.",
+          code: "TICKETS_SOLD_OUT",
+        }), 409, origin);
+      }
       const firstName = name.split(" ")[0];
 
       const TIER_LABELS: Record<string, string> = {

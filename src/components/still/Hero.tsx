@@ -1,17 +1,13 @@
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import hero from "@/assets/hero.jpg";
-import { useState } from "react";
-import { WaitlistModal } from "./WaitlistModal";
 import { EVENT } from "@/lib/event";
 
 export const Hero = () => {
 
-  const [modalOpen, setModalOpen] = useState(false);
 
   return (
     <>
-      <WaitlistModal open={modalOpen} onClose={() => setModalOpen(false)} />
       <section id="top" className="relative min-h-screen w-full overflow-hidden bg-ink text-paper">
         <div className="absolute inset-0">
           <img
@@ -66,13 +62,10 @@ export const Hero = () => {
                 className="mt-12 flex flex-wrap gap-3 md:gap-4"
               >
                 <Button asChild variant="champagne" size="lg">
-                  <a href="#waitlist">Get your ticket</a>
+                  <a href="/sold-out">Tickets sold out</a>
                 </Button>
                 <Button asChild variant="outline" size="lg" className="border-paper/40 text-paper hover:bg-paper hover:text-ink">
                   <a href="#sponsor">Become a Sponsor</a>
-                </Button>
-                <Button variant="ghost" size="lg" className="text-paper hover:bg-paper/10" onClick={() => setModalOpen(true)}>
-                  Join the Waitlist
                 </Button>
               </motion.div>
             </div>

@@ -3,7 +3,7 @@ import { Nav } from "@/components/still/Nav";
 import { Hero } from "@/components/still/Hero";
 import { Story } from "@/components/still/Story";
 import { Marquee } from "@/components/still/Marquee";
-import { Waitlist } from "@/components/still/Waitlist";
+import { TicketsClosed } from "./SoldOut";
 import { Sponsor } from "@/components/still/Sponsor";
 import { SocialProof } from "@/components/still/SocialProof";
 import { Countdown } from "@/components/still/Countdown";
@@ -17,7 +17,7 @@ const Index = () => {
     meta.setAttribute("name", "description");
     meta.setAttribute(
       "content",
-      `${EVENT.name} — ${EVENT.dateLong} at ${EVENT.venue}, ${EVENT_LOCATION}. ${EVENT.time}. Reserve your place or partner with us.`
+      `${EVENT.name} — ${EVENT.dateLong} at ${EVENT.venue}, ${EVENT_LOCATION}. ${EVENT.time}. Tickets are sold out. Registration is closed.`
     );
     document.head.appendChild(meta);
 
@@ -39,7 +39,7 @@ const Index = () => {
       <Marquee />
       <Story />
       <Countdown />
-      <Waitlist />
+      <TicketsClosed />
       <SocialProof />
       <Sponsor />
       <Footer />
