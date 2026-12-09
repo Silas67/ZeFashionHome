@@ -14,8 +14,8 @@ export default {
     },
     extend: {
       fontFamily: {
-        serif: ['"Cormorant Garamond"', 'serif'],
-        sans: ['Inter', 'system-ui', 'sans-serif'],
+        serif: ['"Lora"', 'serif'],
+        sans: ['Switzer', 'system-ui', 'sans-serif'],
       },
       colors: {
         ink: "hsl(var(--ink))",

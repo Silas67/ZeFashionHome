@@ -1,4 +1,34 @@
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300&family=Inter:wght@300;400;500&display=swap');
+@font-face {
+  font-family: 'Lora';
+  src: url('/fonts/Lora-Variable.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Lora';
+  src: url('/fonts/Lora-VariableItalic.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Switzer';
+  src: url('/fonts/Switzer-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Switzer';
+  src: url('/fonts/Switzer-VariableItalic.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
 
 @tailwind base;
 @tailwind components;
@@ -79,13 +109,13 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
-    font-family: 'Inter', system-ui, sans-serif;
+    font-family: 'Switzer', system-ui, sans-serif;
     font-weight: 300;
     letter-spacing: 0.01em;
   }
-  h1, h2, h3, h4, .serif {
-    font-family: 'Cormorant Garamond', 'Times New Roman', serif;
-    font-weight: 300;
+  h1, h2, h3, h4, h5, h6, .serif {
+    font-family: 'Lora', 'Times New Roman', serif;
+    font-weight: 400;
     letter-spacing: -0.01em;
   }
   ::selection {
@@ -95,8 +125,8 @@
 }
 
 @layer utilities {
-  .font-serif { font-family: 'Cormorant Garamond', serif; }
-  .font-sans { font-family: 'Inter', sans-serif; }
+  .font-serif { font-family: 'Lora', serif; }
+  .font-sans { font-family: 'Switzer', sans-serif; }
 
   .tracking-editorial { letter-spacing: 0.32em; }
   .tracking-luxe { letter-spacing: 0.18em; }
