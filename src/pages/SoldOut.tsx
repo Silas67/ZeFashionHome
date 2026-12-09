@@ -9,6 +9,7 @@ export function TicketsClosed() {
       <div className="mx-auto max-w-4xl border-y border-paper/20 py-12 md:py-16">
         <h2 className="font-serif text-5xl md:text-7xl leading-none">Every place has<br /><em className="text-champagne">found its person.</em></h2>
         <p className="mt-8 max-w-xl text-paper/80 leading-relaxed">Tickets for Living Mannequin are sold out. Thank you for the love and support. We look forward to welcoming our registered guests.</p>
+        <p className="mt-4 max-w-xl text-paper/80 leading-relaxed">Missed out this time? Stay in touch and look out for our next event. Follow <a href="https://www.instagram.com/ze.thebrand" target="_blank" rel="noopener noreferrer" className="text-champagne underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">@ze.thebrand on Instagram</a> for updates.</p>
         <p className="mt-4 text-sm text-paper/70">Already have a pass? Your existing ticket remains valid. Keep your confirmation email ready for entry.</p>
         <Link to="/sold-out" className="mt-8 inline-flex min-h-12 items-center gap-4 border-b border-champagne text-champagne text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">Ticket information <ArrowUpRight size={18} aria-hidden="true" /></Link>
       </div>
@@ -34,6 +35,7 @@ export default function SoldOut() {
           <h1 className="font-serif text-6xl leading-[.98] sm:text-8xl">Tickets<br /><em className="text-rose-deep">sold out.</em></h1>
           <p className="mt-10 max-w-md text-lg leading-relaxed">Every place has found its person. Thank you for making Living Mannequin part of your story.</p>
           <p className="mt-5 max-w-md leading-relaxed text-ink-soft">Registration is now closed. We are no longer issuing new tickets for this exhibition.</p>
+          <p className="mt-5 max-w-md leading-relaxed text-ink-soft">Missed out this time? Stay in touch and look out for our next event. Follow us on Instagram for updates on what's coming next.</p>
           <a href="https://www.instagram.com/ze.thebrand" target="_blank" rel="noopener noreferrer" className="mt-9 inline-flex min-h-12 items-center gap-4 border-b border-ink/40 text-sm hover:text-rose-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">Stay connected with Zë <ArrowUpRight size={18} aria-hidden="true" /></a>
         </div>
         <div className="self-end border-t border-ink/25 pt-8">
