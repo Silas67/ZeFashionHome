@@ -27,6 +27,11 @@ type SignupRecord = {
 
 const passUrl = (code: string) => `${EVENT.siteUrl}/pass/${encodeURIComponent(code)}`;
 
+// These records support old QR links and resumable mailings; they are not guests.
+const PASS_ALIAS_PREFIX = "__pass_alias__:";
+const ANNOUNCEMENT_PREFIX = "__announcement__:";
+const isInternalKey = (key: string) => key.startsWith(PASS_ALIAS_PREFIX) || key.startsWith(ANNOUNCEMENT_PREFIX);
+
 export default {
 
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -56,6 +61,9 @@ export default {
 
       if (!name || !email || !code) {
         return corsResponse(JSON.stringify({ error: "Missing required fields" }), 400, origin);
+      }
+      if (typeof code !== "string" || isInternalKey(code)) {
+        return corsResponse(JSON.stringify({ error: "Invalid signup reference" }), 400, origin);
       }
 
       const isWaitlist = intent === "waitlist";
@@ -420,23 +428,34 @@ async function handlePass(request: Request, env: Env, origin: string): Promise<R
   if (request.method === "OPTIONS") return corsResponse(null, 204, origin);
   if (request.method !== "GET") return corsResponse(JSON.stringify({ error: "Method not allowed" }), 405, origin);
 
-  const code = new URL(request.url).searchParams.get("code");
+  const code = new URL(request.url).searchParams.get("code")?.trim().toUpperCase();
   if (!code) return corsResponse(JSON.stringify({ error: "Missing code" }), 400, origin);
 
-  const raw = await env.SIGNUPS.get(code);
+  let canonicalCode = code;
+  let raw = await env.SIGNUPS.get(code);
+  if (raw === null) {
+    const alias = await env.SIGNUPS.get(`${PASS_ALIAS_PREFIX}${code}`);
+    if (alias) {
+      const target = JSON.parse(alias) as { targetCode?: string };
+      if (target.targetCode && /^ZE-[A-Z0-9-]+$/.test(target.targetCode)) {
+        canonicalCode = target.targetCode;
+        raw = await env.SIGNUPS.get(canonicalCode);
+      }
+    }
+  }
   if (raw === null) return corsResponse(JSON.stringify({ error: "Not found" }), 404, origin);
 
-  const signup = JSON.parse(raw) as { name?: string; tier?: string; intent?: string };
+  const signup = JSON.parse(raw) as SignupRecord;
 
   // Waitlist entries hold a reference, not an admission pass.
-  if (signup.intent === "waitlist") {
+  if (signup.type || signup.intent === "waitlist") {
     return corsResponse(JSON.stringify({ error: "Not found" }), 404, origin);
   }
 
   return corsResponse(JSON.stringify({
     name: signup.name ?? "",
     tier: signup.tier ?? "",
-    code,
+    code: canonicalCode,
   }), 200, origin);
 }
 
@@ -455,6 +474,7 @@ async function handleAdmin(request: Request, env: Env, origin: string): Promise<
   if (request.method === "DELETE") {
     const code = url.searchParams.get("code");
     if (!code) return corsResponse(JSON.stringify({ error: "Missing code" }), 400, origin);
+    if (isInternalKey(code)) return corsResponse(JSON.stringify({ error: "Not a signup" }), 400, origin);
 
     const existing = await env.SIGNUPS.get(code);
     if (existing === null) return corsResponse(JSON.stringify({ error: "Not found" }), 404, origin);
@@ -463,16 +483,20 @@ async function handleAdmin(request: Request, env: Env, origin: string): Promise<
     return corsResponse(JSON.stringify({ success: true, code }), 200, origin);
   }
 
-  const list = await env.SIGNUPS.list();
-  const signups = await Promise.all(
-    list.keys.map(async (key) => {
+  const signups: SignupRecord[] = [];
+  let cursor: string | undefined;
+  do {
+    const list = await env.SIGNUPS.list(cursor ? { cursor } : undefined);
+    for (const key of list.keys) {
+      if (isInternalKey(key.name)) continue;
       const value = await env.SIGNUPS.get(key.name);
-      return value ? JSON.parse(value) : null;
-    })
-  );
+      if (value) signups.push({ ...JSON.parse(value), code: key.name });
+    }
+    cursor = list.list_complete ? undefined : list.cursor;
+  } while (cursor);
 
   const filtered = signups.filter(Boolean).sort(
-    (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+    (a, b) => Date.parse(b.timestamp ?? "") - Date.parse(a.timestamp ?? "")
   );
 
   return corsResponse(JSON.stringify({ signups: filtered, total: filtered.length }), 200, origin);
@@ -480,199 +504,128 @@ async function handleAdmin(request: Request, env: Env, origin: string): Promise<
 
 // ── Admin announcement handler ───────────────────────────────────────────────
 
-async function handleAnnouncement(
-  request: Request,
-  env: Env,
-  origin: string
-): Promise<Response> {
-  if (request.method === "OPTIONS") {
-    return corsResponse(null, 204, origin);
-  }
+type AnnouncementSnapshot = {
+  subject: string;
+  message: string;
+  audience: string;
+  recipients: { email: string; firstName: string }[];
+};
 
-  if (request.method !== "POST") {
-    return corsResponse(
-      JSON.stringify({ error: "Method not allowed" }),
-      405,
-      origin
-    );
-  }
-
-  const url = new URL(request.url);
-  const password = url.searchParams.get("password");
-
-  if (password !== env.ADMIN_PASSWORD) {
-    return corsResponse(
-      JSON.stringify({ error: "Unauthorized" }),
-      401,
-      origin
-    );
+async function handleAnnouncement(request: Request, env: Env, origin: string): Promise<Response> {
+  if (request.method === "OPTIONS") return corsResponse(null, 204, origin);
+  if (request.method !== "POST") return corsResponse(JSON.stringify({ error: "Method not allowed" }), 405, origin);
+  if (new URL(request.url).searchParams.get("password") !== env.ADMIN_PASSWORD) {
+    return corsResponse(JSON.stringify({ error: "Unauthorized" }), 401, origin);
   }
 
   try {
-    const body = await request.json() as {
-      subject: string;
-      message: string;
-      audience: string;
-    };
-
-    const { subject, message, audience } = body;
-
-    if (!subject?.trim() || !message?.trim() || !audience) {
-      return corsResponse(
-        JSON.stringify({
-          error: "Subject, message and audience are required"
-        }),
-        400,
-        origin
-      );
+    const body = await request.json() as { subject?: string; message?: string; audience?: string; campaignId?: string };
+    const subject = body.subject?.trim();
+    const message = body.message?.trim();
+    const audience = body.audience;
+    const audiences = ["everyone", "tickets", "waitlist", "general", "vip", "exhibitor", "sponsor"];
+    if (!subject || !message || !audience || !audiences.includes(audience)) {
+      return corsResponse(JSON.stringify({ error: "Subject, message and a valid audience are required" }), 400, origin);
+    }
+    if (body.campaignId && !/^[a-zA-Z0-9-]{1,80}$/.test(body.campaignId)) {
+      return corsResponse(JSON.stringify({ error: "Invalid announcement reference" }), 400, origin);
+    }
+    // Old clients also get a stable reference for repeat requests with the same copy.
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify([subject, message, audience])));
+    const fingerprint = Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2, "0")).join("");
+    const campaignId = body.campaignId || fingerprint;
+    const snapshotKey = `${ANNOUNCEMENT_PREFIX}${campaignId}`;
+    const saved = await env.SIGNUPS.get(snapshotKey);
+    let snapshot: AnnouncementSnapshot;
+    if (saved) {
+      snapshot = JSON.parse(saved);
+      if (snapshot.subject !== subject || snapshot.message !== message || snapshot.audience !== audience) {
+        return corsResponse(JSON.stringify({ error: "This announcement reference belongs to different content. Start a new announcement." }), 409, origin);
+      }
+    } else {
+      const recipients = new Map<string, { email: string; firstName: string }>();
+      let cursor: string | undefined;
+      do {
+        const page = await env.SIGNUPS.list(cursor ? { cursor } : undefined);
+        for (const key of page.keys) {
+          if (isInternalKey(key.name)) continue;
+          const raw = await env.SIGNUPS.get(key.name);
+          if (!raw) continue;
+          let signup: SignupRecord;
+          try { signup = JSON.parse(raw); } catch { continue; }
+          if (signup.type) continue;
+          const intent = signup.intent ?? "ticket";
+          const selected = audience === "everyone" || (audience === "tickets" && intent === "ticket") ||
+            (audience === "waitlist" && intent === "waitlist") || (intent === "ticket" && signup.tier === audience);
+          const email = signup.email?.trim().toLowerCase();
+          if (!selected || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) continue;
+          if (!recipients.has(email)) recipients.set(email, { email, firstName: signup.name?.trim().split(/\s+/)[0] || "Guest" });
+        }
+        cursor = page.list_complete ? undefined : page.cursor;
+      } while (cursor);
+      if (!recipients.size) return corsResponse(JSON.stringify({ error: "No valid email recipients found for this audience" }), 400, origin);
+      snapshot = { subject, message, audience, recipients: [...recipients.values()].sort((a, b) => a.email.localeCompare(b.email)) };
+      await env.SIGNUPS.put(snapshotKey, JSON.stringify(snapshot));
     }
 
-    // Collect every signup from KV, including paginated results.
-    const signups: SignupRecord[] = [];
-
-    let cursor: string | undefined;
-
-    do {
-      const page = await env.SIGNUPS.list(
-        cursor ? { cursor } : undefined
-      );
-
-      for (const key of page.keys) {
-        const raw = await env.SIGNUPS.get(key.name);
-
-        if (!raw) continue;
-
+    let accepted = 0;
+    const errors: string[] = [];
+    // Up to 100 individual, private emails per external request. A 201-person
+    // audience needs three requests, rather than exceeding Workers' free limit.
+    for (let offset = 0; offset < snapshot.recipients.length; offset += 100) {
+      const recipients = snapshot.recipients.slice(offset, offset + 100);
+      const batchKey = `${snapshotKey}:batch:${offset / 100}`;
+      if (await env.SIGNUPS.get(`${batchKey}:receipt`)) { accepted += recipients.length; continue; }
+      const firstAttempt = await env.SIGNUPS.get(`${batchKey}:attempt`);
+      if (firstAttempt && Date.now() - Number(firstAttempt) > 23 * 3600000) {
+        errors.push("A previous batch has an unconfirmed result outside the safe retry window. Check Resend logs before retrying.");
+        break;
+      }
+      if (!firstAttempt) await env.SIGNUPS.put(`${batchKey}:attempt`, String(Date.now()));
+      const payload = recipients.map(recipient => ({
+        from: "Z? Events <tickets@houseofze.com>",
+        to: recipient.email,
+        subject: snapshot.subject,
+        html: announcementEmail({ firstName: escapeHtml(recipient.firstName), subject: snapshot.subject, message: snapshot.message }),
+      }));
+      let batchAccepted = false;
+      for (let attempt = 0; attempt < 3; attempt++) {
         try {
-          const signup = JSON.parse(raw) as SignupRecord;
-
-          // Ignore sponsor records for normal event announcements.
-          if (signup.type === "sponsor") continue;
-
-          signups.push(signup);
-        } catch {
-          console.error(`Could not parse signup: ${key.name}`);
-        }
-      }
-
-      cursor = page.list_complete ? undefined : page.cursor;
-    } while (cursor);
-
-    // Select audience.
-    const recipients = signups.filter((signup) => {
-      const intent = signup.intent ?? "ticket";
-
-      switch (audience) {
-        case "everyone":
-          return true;
-
-        case "tickets":
-          return intent === "ticket";
-
-        case "waitlist":
-          return intent === "waitlist";
-
-        case "general":
-        case "vip":
-        case "exhibitor":
-        case "sponsor":
-          return intent === "ticket" && signup.tier === audience;
-
-        default:
-          return false;
-      }
-    });
-
-    if (recipients.length === 0) {
-      return corsResponse(
-        JSON.stringify({
-          error: "No recipients found for this audience"
-        }),
-        400,
-        origin
-      );
-    }
-
-    let sent = 0;
-    let failed = 0;
-
-    /*
-     * Send individually so every person can receive a personalised
-     * first-name greeting.
-     *
-     * We send sequentially rather than firing hundreds of requests
-     * simultaneously.
-     */
-    for (const signup of recipients) {
-      const firstName = escapeHtml(
-        signup.name?.split(" ")[0] || "Guest"
-      );
-
-      const html = announcementEmail({
-        firstName,
-        subject,
-        message,
-      });
-
-      try {
-        const response = await fetch(
-          "https://api.resend.com/emails",
-          {
+          const response = await fetch("https://api.resend.com/emails/batch", {
             method: "POST",
-            headers: {
-              "Authorization": `Bearer ${env.RESEND_API_KEY}`,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              from: "Zë Events <tickets@houseofze.com>",
-              to: signup.email,
-              subject,
-              html,
-            }),
+            headers: { "Authorization": `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json", "Idempotency-Key": `announcement/${campaignId}/${offset / 100}` },
+            body: JSON.stringify(payload),
+          });
+          const result = await response.json() as { data?: { id: string }[]; message?: string; name?: string };
+          if (response.ok && result.data?.length === recipients.length && result.data.every(item => item.id)) {
+            await env.SIGNUPS.put(`${batchKey}:receipt`, JSON.stringify({ ids: result.data.map(item => item.id), acceptedAt: new Date().toISOString() }));
+            accepted += recipients.length;
+            batchAccepted = true;
+            break;
           }
-        );
-
-        if (response.ok) {
-          sent++;
-        } else {
-          failed++;
-
-          const errorText = await response.text();
-          console.error(
-            `Failed to send to ${signup.email}:`,
-            errorText
-          );
+          const reason = result.message || `Email provider returned HTTP ${response.status}`;
+          const transient = response.status >= 500 || (response.status === 429 && !/quota|daily|monthly/i.test(`${result.name} ${reason}`));
+          if (transient && attempt < 2) {
+            const retryAfter = Number(response.headers.get("Retry-After"));
+            await new Promise(resolve => setTimeout(resolve, Math.min(10000, Math.max(1000 * (attempt + 1), Number.isFinite(retryAfter) ? retryAfter * 1000 : 0))));
+            continue;
+          }
+          errors.push(reason.slice(0, 300));
+          break;
+        } catch {
+          if (attempt < 2) { await new Promise(resolve => setTimeout(resolve, 1000 * (attempt + 1))); continue; }
+          errors.push("The email provider could not be reached or its result could not be saved. Retry this announcement to check the same batch safely.");
         }
-      } catch (error) {
-        failed++;
-
-        console.error(
-          `Announcement error for ${signup.email}:`,
-          error
-        );
       }
+      // Leave later batches untouched on a quota/provider failure. Retrying the
+      // same campaign skips receipts and reuses provider idempotency keys.
+      if (!batchAccepted) break;
     }
-
-    return corsResponse(
-      JSON.stringify({
-        success: true,
-        total: recipients.length,
-        sent,
-        failed,
-      }),
-      200,
-      origin
-    );
-
+    const pending = snapshot.recipients.length - accepted;
+    return corsResponse(JSON.stringify({ success: pending === 0, campaignId, total: snapshot.recipients.length, sent: accepted, accepted, failed: pending, pending, errors }), 200, origin);
   } catch (error) {
     console.error("Announcement handler error:", error);
-
-    return corsResponse(
-      JSON.stringify({
-        error: "Failed to send announcement"
-      }),
-      500,
-      origin
-    );
+    return corsResponse(JSON.stringify({ error: "Could not finish the announcement. Keep this draft and retry; previously accepted batches will be skipped." }), 500, origin);
   }
 }
 
@@ -693,6 +646,7 @@ function corsResponse(body: string | null, status: number, origin: string = ""):
     status,
     headers: {
       "Content-Type": "application/json",
+      "Cache-Control": "no-store",
       "Access-Control-Allow-Origin": allowedOrigin,
       "Access-Control-Allow-Methods": "POST, OPTIONS, GET, DELETE",
       "Access-Control-Allow-Headers": "Content-Type",

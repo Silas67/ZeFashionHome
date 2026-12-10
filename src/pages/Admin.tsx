@@ -142,19 +142,26 @@ export const Admin = () => {
                 sent?: number;
                 failed?: number;
                 error?: string;
+                accepted?: number;
+                pending?: number;
+                errors?: string[];
             };
 
             if (!res.ok) {
                 throw new Error(data.error || "Failed to send announcement");
             }
 
+            const pending = data.pending ?? data.failed ?? 0;
             setAnnouncementResult(
-                `Announcement sent. ${data.sent ?? 0} of ${data.total ?? 0} emails delivered${data.failed ? `, ${data.failed} failed.` : "."
-                }`
+                `${data.accepted ?? data.sent ?? 0} of ${data.total ?? 0} emails accepted for sending. ` +
+                (pending ? `${pending} still need confirmation. ${data.errors?.join(" ") || "Please retry."} Keep the same subject, message and audience when retrying so accepted batches are skipped.` :
+                    "All batches were accepted by the email provider; inbox delivery is not yet confirmed.")
             );
 
-            setAnnouncementSubject("");
-            setAnnouncementMessage("");
+            if (!pending) {
+                setAnnouncementSubject("");
+                setAnnouncementMessage("");
+            }
 
         } catch (error) {
             setAnnouncementResult(
@@ -395,6 +402,7 @@ export const Admin = () => {
 
                                 <button
                                     onClick={() => setShowAnnouncement(false)}
+                                    disabled={sendingAnnouncement}
                                     className="
                                         text-[#f0ede6]/40
                                         hover:text-[#f0ede6]
@@ -409,7 +417,7 @@ export const Admin = () => {
 
                                 {/* Audience */}
                                 <div>
-                                    <label className="
+                                    <label htmlFor="announcement-audience" className="
                                         block
                                         text-[10px]
                                         tracking-[0.2em]
@@ -421,6 +429,8 @@ export const Admin = () => {
                                     </label>
 
                                     <select
+                                        id="announcement-audience"
+                                        disabled={sendingAnnouncement}
                                         value={announcementAudience}
                                         onChange={(e) =>
                                             setAnnouncementAudience(
@@ -470,7 +480,7 @@ export const Admin = () => {
 
                                 {/* Subject */}
                                 <div>
-                                    <label className="
+                                    <label htmlFor="announcement-subject" className="
                                         block
                                         text-[10px]
                                         tracking-[0.2em]
@@ -482,6 +492,8 @@ export const Admin = () => {
                                     </label>
 
                                     <input
+                                        id="announcement-subject"
+                                        disabled={sendingAnnouncement}
                                         value={announcementSubject}
                                         onChange={(e) =>
                                             setAnnouncementSubject(e.target.value)
@@ -494,17 +506,17 @@ export const Admin = () => {
                                             px-0 py-3
                                             text-[#f0ede6]
                                             font-serif
-                                            text-lg
+                                            text-base
                                             outline-none
                                             focus:border-[#c9a96e]
-                                            placeholder:text-[#f0ede6]/20
+                                            placeholder:text-[#f0ede6]/50
                                         "
                                     />
                                 </div>
 
                                 {/* Message */}
                                 <div>
-                                    <label className="
+                                    <label htmlFor="announcement-message" className="
                                         block
                                         text-[10px]
                                         tracking-[0.2em]
@@ -516,37 +528,32 @@ export const Admin = () => {
                                     </label>
 
                                     <textarea
+                                        id="announcement-message"
+                                        disabled={sendingAnnouncement}
                                         value={announcementMessage}
                                         onChange={(e) =>
                                             setAnnouncementMessage(e.target.value)
                                         }
                                         rows={10}
-                                        placeholder={`Dear attendee,
-
-                    We have an important update regarding the Living Mannequin exhibition.
-
-                    The event date has been moved...
-
-                    Thank you,
-                    Zë Events`}
+                                        placeholder="Write your announcement here. Each guest receives a personalised greeting automatically."
                                         className="
                                             w-full
                                             bg-[#0e0e0e]
                                             border border-[#f0ede6]/15
                                             px-4 py-4
-                                            text-sm
+                                            text-base
                                             leading-7
                                             text-[#f0ede6]
                                             outline-none
                                             resize-y
                                             focus:border-[#c9a96e]
-                                            placeholder:text-[#f0ede6]/20
+                                            placeholder:text-[#f0ede6]/50
                                         "
                                     />
                                 </div>
 
                                 {announcementResult && (
-                                    <div className="
+                                    <div role="status" aria-live="polite" className="
                                         border
                                         border-[#c9a96e]/30
                                         bg-[#c9a96e]/5
