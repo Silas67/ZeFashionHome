@@ -115,7 +115,7 @@ export default {
         </td></tr>
         <tr><td style="padding-bottom:32px;">
           <h1 style="margin:0 0 16px;font-size:44px;line-height:1;color:#f0ede6;font-weight:400;">Thank you,<br/><em style="color:#c9a96e;">${firstName}.</em></h1>
-          <p style="margin:0;font-size:15px;line-height:1.7;color:#9e9e8c;font-family:Arial,sans-serif;">You're on the Zë waitlist for the Living Mannequin exhibition. We'll be in touch as the event approaches with priority access and updates.</p>
+          <p style="margin:0;font-size:15px;line-height:1.7;color:#9e9e8c;font-family:Arial,sans-serif;">You're on the Zë waitlist for the Living Mannequin exhibition. Tickets are sold out. Joining the waitlist does not issue a ticket or guarantee entry. We'll contact you if a place becomes available and keep you informed about future Zë events.</p>
         </td></tr>
         <tr><td style="background:#1a1a1a;border:1px solid rgba(201,169,110,0.2);padding:28px;">
           <p style="margin:0 0 16px;font-family:Arial,sans-serif;font-size:10px;letter-spacing:0.2em;text-transform:uppercase;color:#c9a96e;">About the Event</p>
@@ -145,7 +145,7 @@ export default {
         <tr><td style="border:1px solid rgba(240,237,230,0.12);background:rgba(240,237,230,0.03);padding:28px;border-top:none;">
           <p style="margin:0 0 12px;font-family:Arial,sans-serif;font-size:10px;letter-spacing:0.2em;text-transform:uppercase;color:#9e9e8c;">What to expect as a waitlist member</p>
           <table width="100%" cellpadding="0" cellspacing="0">
-            ${["Priority access before general registration opens","First to receive collection and event details","Exclusive discount on future Zë label pieces","Guaranteed souvenir bag at the event"].map(item => `
+            ${["Hear from us if a place becomes available","Updates on future Zë events","A waitlist reference only: this email is not an entry ticket"].map(item => `
             <tr><td style="padding:6px 0;font-family:Arial,sans-serif;font-size:13px;color:#9e9e8c;line-height:1.5;"><span style="color:#c9a96e;margin-right:8px;">✦</span>${item}</td></tr>`).join("")}
           </table>
         </td></tr>

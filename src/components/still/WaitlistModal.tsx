@@ -3,17 +3,15 @@ import { motion, AnimatePresence } from "framer-motion";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { EVENT, EVENT_LOCATION } from "@/lib/event";
 
 const WORKER_URL = "https://ze-mailer.houseofze.workers.dev";
 
 const benefits = [
-    { icon: "✦", text: "Priority access — confirmed before general registration opens" },
-    { icon: "✦", text: "First to know — collections and details announced to you first" },
-    { icon: "✦", text: "Exclusive discount on future Zë label pieces post-event" },
-    { icon: "✦", text: "Guaranteed souvenir bag, reserved for confirmed waitlist guests" },
-    { icon: "✦", text: "Zë dispatch — quiet correspondence. No noise. Just what matters." },
-    { icon: "✦", text: "We'll be in touch. Watch this space." },
+    { icon: "✦", text: "Hear from us if a place becomes available" },
+    { icon: "✦", text: "Stay in touch for updates on future Zë events" },
+    { icon: "✦", text: "Joining the waitlist does not issue a ticket or guarantee entry" },
 ];
 
 const schema = z.object({
@@ -38,20 +36,11 @@ export const WaitlistModal = ({ open, onClose }: WaitlistModalProps) => {
     const [errors, setErrors] = useState<Record<string, string>>({});
 
     useEffect(() => {
-        if (open) {
-            document.body.style.overflow = "hidden";
-        } else {
-            document.body.style.overflow = "";
-            setTimeout(() => { setConfirmation(null); setErrors({}); }, 400);
+        if (!open) {
+            setConfirmation(null);
+            setErrors({});
         }
-        return () => { document.body.style.overflow = ""; };
     }, [open]);
-
-    useEffect(() => {
-        const handler = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-        window.addEventListener("keydown", handler);
-        return () => window.removeEventListener("keydown", handler);
-    }, [onClose]);
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -89,49 +78,21 @@ export const WaitlistModal = ({ open, onClose }: WaitlistModalProps) => {
     };
 
     return (
-        <AnimatePresence>
-            {open && (
-                <>
-                    <motion.div
-                        key="backdrop"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: 0.4 }}
-                        className="fixed inset-0 z-50 bg-ink/80 backdrop-blur-sm"
-                        onClick={onClose}
-                    />
-
-                    <motion.div
-                        key="modal"
-                        initial={{ opacity: 0, y: 40 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: 24 }}
-                        transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-                        className="fixed inset-0 z-50 flex items-center justify-center p-4 md:p-8 pointer-events-none"
-                    >
-                        <div className="relative w-full max-w-4xl max-h-[90vh] overflow-y-auto bg-ink text-paper pointer-events-auto grid md:grid-cols-2">
-
-                            {/* Close */}
-                            <button
-                                onClick={onClose}
-                                className="absolute top-5 right-5 z-10 text-paper/40 hover:text-paper transition-colors text-[10px] tracking-[0.2em] uppercase"
-                            >
-                                Close ✕
-                            </button>
-
+        <Dialog open={open} onOpenChange={(nextOpen) => { if (!nextOpen) onClose(); }}>
+            <DialogContent className="w-[calc(100vw_-_2rem)] max-w-4xl max-h-[90svh] overflow-y-auto bg-ink text-paper border-paper/15 rounded-none sm:rounded-none p-0 gap-0 grid md:grid-cols-2">
                             {/* Left — Benefits */}
                             <div className="p-8 md:p-12 bg-paper/[0.03] border-r border-paper/10 flex flex-col justify-between">
                                 <div>
                                     <p className="text-[10px] tracking-[0.25em] uppercase text-champagne">{EVENT.dateLong}</p>
-                                    <h2 className="mt-4 font-serif text-4xl md:text-5xl leading-[0.95]">
+                                    <DialogTitle asChild><h2 className="mt-4 font-serif font-normal text-4xl md:text-5xl leading-[1.1]">
                                         Join the<br />
                                         <em className="text-rose">waitlist.</em>
-                                    </h2>
-                                    <p className="mt-4 text-[10px] tracking-[0.15em] uppercase text-paper/50">{EVENT.time}</p>
-                                    <p className="mt-2 text-[10px] tracking-[0.15em] uppercase text-paper/50">{EVENT.venue}, {EVENT_LOCATION}</p>
+                                    </h2></DialogTitle>
+                                    <p className="mt-4 text-[10px] tracking-[0.15em] uppercase text-paper/65">{EVENT.time}</p>
+                                    <p className="mt-2 text-[10px] tracking-[0.15em] uppercase text-paper/65">{EVENT.venue}, {EVENT_LOCATION}</p>
 
-                                    <div className="mt-10 space-y-4">
+                                    <DialogDescription asChild><p className="mt-6 text-sm leading-relaxed text-paper/80">Tickets are sold out, but the waitlist is open. We will contact you if a place becomes available.</p></DialogDescription>
+                                    <div className="mt-6 space-y-4">
                                         {benefits.map((b) => (
                                             <div key={b.text} className="flex items-start gap-4">
                                                 <span className="text-champagne text-[10px] mt-1 flex-shrink-0">{b.icon}</span>
@@ -141,7 +102,7 @@ export const WaitlistModal = ({ open, onClose }: WaitlistModalProps) => {
                                     </div>
                                 </div>
 
-                                <p className="mt-10 pt-8 border-t border-paper/10 text-xs text-paper/30 leading-relaxed font-serif italic">
+                                <p className="mt-10 pt-8 border-t border-paper/10 text-xs text-paper/60 leading-relaxed font-serif italic">
                                     No spam. We'll only reach out when it matters.
                                 </p>
                             </div>
@@ -163,7 +124,7 @@ export const WaitlistModal = ({ open, onClose }: WaitlistModalProps) => {
                                                 <em className="text-rose">{confirmation.name.split(" ")[0]}.</em>
                                             </h3>
                                             <p className="mt-4 text-paper/60 text-sm leading-relaxed">
-                                                You're on the Zë waitlist. We'll be in touch as the event approaches with priority access and updates.
+                                                You're on the Zë waitlist. This is a waitlist reference, not an entry ticket. We'll contact you if a place becomes available.
                                             </p>
 
                                             <dl className="mt-8 space-y-3 text-sm">
@@ -174,7 +135,7 @@ export const WaitlistModal = ({ open, onClose }: WaitlistModalProps) => {
                                                     { k: "Venue", v: `${EVENT.venue}, ${EVENT_LOCATION}` },
                                                 ].map(({ k, v }) => (
                                                     <div key={k} className="flex justify-between border-t border-paper/10 pt-3">
-                                                        <dt className="text-paper/40 uppercase tracking-[0.15em] text-[10px]">{k}</dt>
+                                                        <dt className="text-paper/65 uppercase tracking-[0.15em] text-[10px]">{k}</dt>
                                                         <dd className="text-right text-paper text-xs">{v}</dd>
                                                     </div>
                                                 ))}
@@ -215,7 +176,7 @@ export const WaitlistModal = ({ open, onClose }: WaitlistModalProps) => {
                                                 <Button type="submit" variant="champagne" size="lg" disabled={submitting} className="min-w-[180px]">
                                                     {submitting ? "Joining…" : "Join waitlist"}
                                                 </Button>
-                                                <p className="text-[10px] text-paper/40 leading-relaxed">
+                                                <p className="text-[10px] text-paper/65 leading-relaxed">
                                                     Free. No spam. Unsubscribe anytime.
                                                 </p>
                                             </div>
@@ -224,11 +185,8 @@ export const WaitlistModal = ({ open, onClose }: WaitlistModalProps) => {
                                 </AnimatePresence>
                             </div>
 
-                        </div>
-                    </motion.div>
-                </>
-            )}
-        </AnimatePresence>
+            </DialogContent>
+        </Dialog>
     );
 };
 
@@ -238,13 +196,13 @@ const ModalField = ({
     name: string; label: string; type?: string; placeholder?: string; error?: string;
 }) => (
     <label className="block">
-        <span className="text-[10px] tracking-[0.15em] uppercase text-paper/40">{label}</span>
+        <span className="text-[10px] tracking-[0.15em] uppercase text-paper/65">{label}</span>
         <input
             name={name}
             type={type}
             placeholder={placeholder}
             maxLength={500}
-            className="mt-2 w-full bg-transparent border-0 border-b border-paper/20 focus:border-champagne outline-none py-3 font-serif text-lg text-paper placeholder:text-paper/20 transition-colors"
+            className="mt-2 w-full bg-transparent border-0 border-b border-paper/20 focus:border-champagne outline-none py-3 font-sans text-base text-paper placeholder:text-paper/50 transition-colors"
         />
         {error && <span className="block mt-1 text-xs text-rose">{error}</span>}
     </label>
