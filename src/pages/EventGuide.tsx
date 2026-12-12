@@ -10,7 +10,7 @@ const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComp
 
 const faqs = [
   { question: "What should I have ready at the entrance?", answer: "If you have received a Zë guest pass, keep the confirmation email or your personal pass page handy. This event guide is separate from your entry pass." },
-  { question: "Is this the final programme?", answer: "This is a sample running order while the programme is being put together. The final programme will appear on this same page, so keep this link for the evening." },
+  { question: "Is this the updated programme?", answer: "Yes, this is the updated running order for the evening. Any programme changes will be shared on this page." },
   { question: "Where can I ask about access or arrival?", answer: <>For step-free access, parking or other arrival arrangements, contact the Zë team before your visit at <a href="mailto:ze.thebrand@gmail.com">ze.thebrand@gmail.com</a>. On the evening, ask a member of the event team for help.</> },
   { question: "How do I stay in touch?", answer: <>Follow <a href="https://www.instagram.com/ze.thebrand" target="_blank" rel="noopener noreferrer">@ze.thebrand on Instagram</a> for updates, or visit the <Link to="/">Zë website</Link>.</> },
 ];
@@ -61,9 +61,9 @@ export default function EventGuide() {
             {PROGRAMME_IS_PREVIEW && <p className="guide-preview"><strong>Programme preview</strong> — a taste of the evening. The running order below is illustrative; the final programme will be shared here.</p>}
             <ol className="guide-running-order">
               {PROGRAMME.map((item) => (
-                <li key={item.time}>
-                  <span className="guide-time">{item.time}</span>
-                  <div><span className="guide-category">{item.category}</span><h3>{item.title}</h3><p>{item.description}</p></div>
+                <li key={item.start}>
+                  <span className="guide-time">{item.start}<span className="guide-time-end"> – {item.end}</span></span>
+                  <h3>{item.title}</h3>
                 </li>
               ))}
             </ol>

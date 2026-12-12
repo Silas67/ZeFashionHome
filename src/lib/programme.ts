@@ -1,12 +1,16 @@
-/** Replace this sample running order when the final programme is supplied. */
-export const PROGRAMME_IS_PREVIEW = true;
+/** Updated running order supplied by the event organiser on 12 December 2026. */
+export const PROGRAMME_IS_PREVIEW = false;
 
 export const PROGRAMME = [
-  { time: "4:00 PM", title: "Arrive & settle in", description: "A little time to find your way, meet fellow guests and take in the space.", category: "Welcome" },
-  { time: "4:30 PM", title: "A word from Zë", description: "An introduction to Living Mannequin and the creative vision behind the evening.", category: "Opening" },
-  { time: "4:45 PM", title: "The living gallery", description: "Explore the collection up close as fashion becomes a living art installation.", category: "Exhibition" },
-  { time: "5:30 PM", title: "Sound, poetry & presence", description: "A moment for live music, spoken word and creative expression.", category: "Performance" },
-  { time: "6:15 PM", title: "Conversations in between", description: "Reconnect, discover the installations and meet the people behind the work.", category: "Interlude" },
-  { time: "7:00 PM", title: "The runway", description: "The collection in motion. A closing showcase of the Zë creative world.", category: "Showcase" },
-  { time: "7:45 PM", title: "One last moment", description: "Closing words, photographs and a final chance to connect before the evening ends at 8 PM.", category: "Closing" },
+  { start: "4:00 PM", end: "5:30 PM", title: "Red carpet and registration" },
+  { start: "5:30 PM", end: "6:00 PM", title: "Welcome sequence" },
+  { start: "6:00 PM", end: "6:05 PM", title: "Spoken words" },
+  { start: "6:05 PM", end: "6:20 PM", title: "Living Mannequins stream 1" },
+  { start: "6:20 PM", end: "6:30 PM", title: "Performance arts" },
+  { start: "6:30 PM", end: "6:50 PM", title: "Living Mannequins stream 2" },
+  { start: "6:50 PM", end: "7:00 PM", title: "Intermission" },
+  { start: "7:00 PM", end: "7:10 PM", title: "Exhibit announcement" },
+  { start: "7:10 PM", end: "7:20 PM", title: "Guest exhibit" },
+  { start: "7:20 PM", end: "7:30 PM", title: "Founders speech" },
+  { start: "7:30 PM", end: "8:00 PM", title: "Social half hour / end of show" },
 ] as const;

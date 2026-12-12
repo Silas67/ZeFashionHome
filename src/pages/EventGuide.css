@@ -31,6 +31,7 @@
 .guide-running-order { list-style: none; padding: 0; margin: 0; }
 .guide-running-order li { display: grid; grid-template-columns: 86px minmax(0, 1fr); gap: 20px; border-top: 1px solid hsl(var(--ink) / .17); padding-block: 27px 30px; }
 .guide-time { font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; padding-top: 3px; }
+.guide-time-end { display: block; color: hsl(var(--ink-soft)); }
 .guide-category { display: block; font-size: 9px; text-transform: uppercase; letter-spacing: .16em; color: hsl(var(--rose-deep)); margin-bottom: 5px; }
 .guide-running-order h3 { font-size: 30px; line-height: 1.15; margin-bottom: 10px; }
 .guide-running-order p { font-size: 13px; line-height: 1.85; color: hsl(var(--ink-soft)); max-width: 48ch; }
